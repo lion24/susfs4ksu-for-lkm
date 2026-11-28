@@ -699,10 +699,18 @@ static const char *const kmsg_interesting[] = {
 
 static void kmsg_report(void)
 {
-	u64 pos = 0, shown = 0;
+	u64 pos = 0, shown = 0, line = 0;
 
 	if (!kbuf_len)
 		return;
+	/* Run 7's loader died inside here (between the "kmsg read done" and
+	 * "kmsg reported" markers), after the same binary walked every step of
+	 * the identical byte stream on the host.  So the crash is something the
+	 * host stubs cannot reproduce - name every step until it is caught. */
+	o_put(P "fmark: report begin, ");
+	o_dec(kbuf_len);
+	o_put(" bytes\n");
+	o_flush();
 	while (pos < kbuf_len) {
 		u64 end = pos;
 		u64 len;
@@ -726,7 +734,22 @@ static void kmsg_report(void)
 			shown++;
 		}
 		pos = end + 1;
+		line++;
+		if (line % 128 == 0) {
+			o_put(P "fmark: report line ");
+			o_dec(line);
+			o_put(" @");
+			o_dec(pos);
+			o_put("\n");
+			o_flush();
+		}
 	}
+	o_put(P "fmark: report done, ");
+	o_dec(line);
+	o_put(" lines, ");
+	o_dec(shown);
+	o_put(" shown\n");
+	o_flush();
 	if (!shown)
 		o_put(P "kernel log: no load-related records in the new kmsg data\n");
 }
