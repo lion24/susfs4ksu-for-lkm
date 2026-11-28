@@ -221,6 +221,7 @@ static const char *errname(long e)
 	case 21: return "EISDIR";
 	case 22: return "EINVAL";
 	case 38: return "ENOSYS";
+	case 95: return "EOPNOTSUPP";
 	case 89: return "ECANCELED";
 	case 126: return "ENOKEY";
 	case 129: return "EKEYREJECTED";
@@ -1137,12 +1138,20 @@ void insmod_main(long argc, char **argv)
 		}
 		o_put("\n");
 		o_flush();
+		o_put(P "fmark: read kmsg\n");	/* run 6 segfaulted past this point */
+		o_flush();
 		if (resolved < nundef) {
 			o_put(P "the kernel will report the names it could not resolve\n");
 			o_flush();
 		}
 		kmsg_read_new(kmsg_fd);
+		o_put(P "fmark: kmsg read done, ");
+		o_dec(kbuf_len);
+		o_put(" bytes\n");
+		o_flush();
 		kmsg_report();
+		o_put(P "fmark: kmsg reported\n");
+		o_flush();
 
 		req = kmsg_required_vermagic(&vlen);
 		if (!req) {
